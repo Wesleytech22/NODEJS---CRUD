@@ -1,16 +1,23 @@
 import express from "express";
-import { PrismaClient } from '@prisma/client';
+import pkg from '@prisma/client';
 
-// Inicializa o Prisma
-const prisma = new PrismaClient();
+// Correção para importar o PrismaClient em ES Modules (Node v25)
+const { PrismaClient } = pkg;
+
+/**
+ * No Prisma 7, o construtor exige um objeto de configuração.
+ * Passar {} faz com que ele utilize as definições do seu prisma.config.ts
+ */
+const prisma = new PrismaClient({}); 
+
 const app = express();
 
+// Middleware para o Express entender JSON
 app.use(express.json());
 
-// Rota para CRIAR usuários no MongoDB
+// Rota POST: Criar usuário no MongoDB
 app.post('/usuarios', async (req, res) => {
     try {
-        // Salva no banco de dados real usando o Prisma
         const user = await prisma.user.create({
             data: {
                 email: req.body.email,
@@ -19,26 +26,28 @@ app.post('/usuarios', async (req, res) => {
             }
         });
 
-        // Retorna o usuário criado e o status 201
         res.status(201).json(user);
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: "Erro ao criar usuário. Verifique se o e-mail já existe." });
+        console.error("Erro ao criar:", error);
+        res.status(500).json({ 
+            error: "Erro ao criar usuário.",
+            details: error.message 
+        });
     }
 });
 
-// Rota para LISTAR usuários vindos do MongoDB
+// Rota GET: Listar todos os usuários do MongoDB
 app.get('/usuarios', async (req, res) => {
     try {
-        // Busca todos os registros na coleção User
         const allUsers = await prisma.user.findMany();
-        
         res.status(200).json(allUsers);
     } catch (error) {
-        res.status(500).json({ error: "Erro ao buscar usuários no banco de dados." });
+        console.error("Erro ao listar:", error);
+        res.status(500).json({ error: "Erro ao buscar usuários no banco." });
     }
 });
 
+// Inicia o servidor
 app.listen(3000, () => {
-    console.log('Servidor rodando na porta 3000');
+    console.log('🚀 Servidor rodando na porta 3000');
 });
